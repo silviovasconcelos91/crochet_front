@@ -26,7 +26,9 @@ export function commandIn(text: string, caret: number): ColorCommand | null {
   const start = text.lastIndexOf('\n', caret - 1) + 1
   const end = text.indexOf('\n', caret)
   const command = colorCommand(text.slice(start, end < 0 ? undefined : end), caret - start)
-  return command && { ...command, from: command.from + start, to: command.to + start }
+  // « / » suivi d'un espace est de la ponctuation, pas une commande.
+  if (!command || command.query.startsWith(' ')) return null
+  return { ...command, from: command.from + start, to: command.to + start }
 }
 
 export interface WrittenColor {

@@ -104,7 +104,8 @@ export function StepFields({ index, count, form, onMoveUp, onMoveDown, onRemove,
           {show3d && <PieceSettingsFields step={n} piece={piece} onChange={changePiece} onCopies={onCopies} />}
           {show3d &&
             (step.analysis.shape.stitches.length ? (
-              <div className="sticky top-14 z-20 -mx-3 bg-white px-3 py-2">
+              // Sur téléphone, le clavier ne laisserait plus de place : la vue défile avec la page.
+              <div className="top-14 z-20 -mx-3 bg-white px-3 py-2 pointer-fine:sticky">
                 <View3dFrame className="h-[30dvh] rounded-2xl">
                   <LazyPieceViewer
                     analysis={step.analysis}

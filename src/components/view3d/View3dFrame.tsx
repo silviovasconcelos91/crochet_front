@@ -1,5 +1,7 @@
 import { Component, Suspense, type ReactNode } from 'react'
+import { Button } from '../Button'
 import { Spinner } from '../Spinner'
+import { forgetFailedLoads } from './retryLazy'
 
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   override state = { failed: false }
@@ -9,9 +11,18 @@ class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   override render() {
     if (!this.state.failed) return this.props.children
     return (
-      <p role="status" className="grid h-full place-items-center px-6 text-center text-sm text-stone-700">
+      <div role="status" className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-sm text-stone-700">
         La 3D n’a pas pu démarrer (connexion coupée, ou navigateur trop ancien). Le reste de l’appli marche.
-      </p>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            forgetFailedLoads()
+            this.setState({ failed: false })
+          }}
+        >
+          Réessayer
+        </Button>
+      </div>
     )
   }
 }

@@ -1,5 +1,6 @@
 import { analyze, type Analysis } from './core/analyze'
 import { fold } from './core/text'
+import { colorTokens } from './core/palette'
 import type { ShapeOptions } from './core/shape'
 import type { Severity } from './core/types'
 
@@ -35,9 +36,20 @@ function readNumber(text: string): string | null {
 
 /** Une ligne du moteur par rang : la ligne n + 1 est toujours le rang d'index n. */
 function toLine({ number, value }: StepRow): string {
-  const text = value.normalize('NFC').split(/\s*\n\s*/).join(' ').trim()
-  // Vide, ou une note : rien à numéroter.
-  if (!text || text.startsWith('#')) return text
+  const text = value
+    .normalize('NFC')
+    .split('\n')
+    .map((line) => line.trim())
+    // Les notes n'ont rien à dessiner.
+    .filter((line) => !line.startsWith('#'))
+    // « couleur : rouge » n'est lu qu'en début de ligne, sans numéro : même sens entre crochets.
+    .map((line) => {
+      const [token] = colorTokens(line)
+      return token && !token.bracketed ? `[${token.hex}]` : line
+    })
+    .join(' ')
+    .trim()
+  if (!text) return ''
   const known = readNumber(number)
   return known ? `R${known} : ${text}` : text
 }
@@ -47,13 +59,11 @@ export const stepSource = (rows: StepRow[]): string => rows.map(toLine).join('\n
 
 export function analyzeStep(rows: StepRow[], options: ShapeOptions = DEFAULT_SHAPE): StepAnalysis {
   const analysis = analyze(stepSource(rows), options)
-  const drawable = (i: number) => rows[i].value.trim() !== ''
-  const followsNumber = (i: number) => {
-    let previous = i - 1
-    while (previous >= 0 && !drawable(previous)) previous--
-    return previous >= 0 && readNumber(rows[previous].number) !== null
-  }
   const reports: RowReport[] = rows.map((_, i) => ({ total: analysis.counts.get(i + 1)?.total ?? null, messages: [] }))
+  /** Le numéro ne se compare qu'à celui d'un rang juste avant, dessiné ou mal écrit, et numéroté. */
+  const followsNumber = (i: number) =>
+    i > 0 && readNumber(rows[i - 1].number) !== null &&
+    (reports[i - 1].total !== null || analysis.diagnostics.some((d) => d.line === i && d.severity === 'error'))
   for (const { line, severity, message } of analysis.diagnostics) {
     // Une étape peut commencer à n'importe quel rang, et un numéro libre ne se compare pas.
     if (/^Rang \d+ attendu/.test(message) && !followsNumber(line - 1)) continue

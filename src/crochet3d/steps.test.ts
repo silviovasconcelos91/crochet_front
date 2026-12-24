@@ -43,6 +43,20 @@ describe('analyzeStep', () => {
     expect(a.rows[1].messages).toEqual([])
   })
 
+  it('« couleur : rouge » dans un rang numéroté, seule ou avec des mailles', () => {
+    const alone = analyzeStep([row('1', '6ms'), row('2', 'couleur : rouge'), row('3', '6aug')])
+    expect(messages(alone)).toEqual([[], [], []])
+    expect(alone.analysis.rounds[1].stitches[0].color).toBe('#c0392b')
+    const mixed = analyzeStep([row('1', '6ms'), row('2', 'Couleur : vert foncé\n6aug\n# bien serrer')])
+    expect(messages(mixed)).toEqual([[], []])
+    expect(mixed.analysis.rounds[1].stitches[0].color).toBe('#2c5e3b')
+  })
+
+  it('une note ou une couleur seule ne décale pas les numéros', () => {
+    expect(messages(analyzeStep([row('1', '6ms'), row('2', '# rembourrer'), row('3', '6aug')]))).toEqual([[], [], []])
+    expect(messages(analyzeStep([row('1', '6ms'), row('2', '[rouge]'), row('3', '6aug')]))).toEqual([[], [], []])
+  })
+
   it('un # dans un rang ne le fait pas disparaître sans le dire', () => {
     expect(analyzeStep([row('1', '6ms'), row('note', '# rembourrer')]).rows[1].messages).toEqual([])
   })

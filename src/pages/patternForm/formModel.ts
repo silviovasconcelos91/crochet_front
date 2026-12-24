@@ -62,7 +62,7 @@ export const modelOf = ({ stitchWidthMm, eyes, steps }: PatternFormValues): Mode
 /** Un brouillon d'une version précédente n'a pas de réglages 3D. */
 export function completeDraft(draft: Partial<PatternFormValues>, defaults: PatternFormValues): PatternFormValues {
   const steps = draft.steps?.length ? draft.steps : defaults.steps
-  return { ...defaults, ...draft, steps: steps.map((step) => ({ ...step, piece: step.piece ?? createSettings() })) }
+  return { ...defaults, ...draft, steps: steps.map((step, i) => ({ ...step, piece: step.piece ?? defaults.steps[i]?.piece ?? createSettings() })) }
 }
 
 export function toFormValues(pattern: Pattern): PatternFormValues {

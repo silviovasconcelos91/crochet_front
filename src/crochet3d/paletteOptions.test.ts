@@ -26,4 +26,7 @@ describe('paletteOptions', () => {
 it('commandIn : cherche sur la ligne du curseur et rend des positions dans tout le texte', () => {
   expect(commandIn('6 ms,\n/ro', 9)).toEqual({ from: 6, to: 9, query: 'ro', bracketed: true })
   expect(commandIn('6 ms /ro\n6 ms', 13)).toBeNull()
+  // Un « / » suivi d'un espace est de la ponctuation.
+  expect(commandIn('3 ms / ', 7)).toBeNull()
+  expect(commandIn('1 ms / b', 8)).toBeNull()
 })

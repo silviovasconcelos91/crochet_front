@@ -61,6 +61,25 @@ describe('aide à la saisie des rangs', () => {
     expect(field(2)).toHaveValue('[vert foncé] /')
   })
 
+  it('Tab quitte le champ après un simple « / »', async () => {
+    const { user } = await setup()
+    await user.clear(field(2))
+    await user.type(field(2), '6 ms, /')
+    await user.tab()
+    expect(field(2)).toHaveValue('6 ms, /')
+    expect(field(2)).not.toHaveFocus()
+  })
+
+  it('supprimer le rang dont la palette est ouverte remet les comptes à jour', async () => {
+    const { user } = await setup()
+    await user.clear(field(1))
+    await user.type(field(1), '/')
+    // Sans perte de focus préalable, comme sur certains téléphones.
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer le rang 1 de l’étape 1' }))
+    await waitFor(() => expect(field(1)).toHaveValue('6aug (12)'))
+    expect(field(1)).toHaveAccessibleDescription(/12 mailles/)
+  })
+
   it('Entrée passe toujours à la ligne sans palette', async () => {
     const { user } = await setup()
     await user.clear(field(2))

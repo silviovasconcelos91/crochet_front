@@ -44,7 +44,7 @@ function OpenPreview({ pattern, onClose }: { pattern: Pattern; onClose: () => vo
   const activeLine = progress?.status === 'IN_PROGRESS' && progress.stepIndex === shown ? progress.rowIndex + 1 : null
 
   return (
-    <section aria-label="Aperçu 3D" className="sticky top-14 z-20 -mx-4 border-b border-stone-200 bg-stone-50 px-4 pb-2">
+    <section aria-label="Aperçu 3D" className="preview-3d sticky top-14 z-20 -mx-4 border-b border-stone-200 bg-stone-50 px-4 pb-2">
       <div className="flex items-center gap-2 py-2">
         <select
           aria-label="Étape affichée"

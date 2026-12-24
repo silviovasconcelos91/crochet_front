@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Aperçu 3D ouvert : le rang en cours se centre entre l'aperçu et la barre du bas. */
+.preview-3d ~ * [aria-current='step'] {
+  scroll-margin-top: calc(32dvh + 9.5rem);
+  scroll-margin-bottom: 5.5rem;
+}
+
 html {
   -webkit-tap-highlight-color: transparent;
 }

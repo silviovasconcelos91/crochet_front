@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FREE } from '../crochet3d/core/placement'
 import { createSettings, readModel, writeModel, type Model3d } from '../crochet3d/project/project'
@@ -114,6 +114,45 @@ describe('assemblage', () => {
     await user.type(screen.getByLabelText('Titre *'), '!')
     await save(user)
     expect(db.patterns[0].model3d).toBeNull()
+  })
+})
+
+describe('sortie de l’assemblage', () => {
+  async function assembling(change: boolean) {
+    const account = seedAccount()
+    const pattern = seedPattern(account.id)
+    const app = renderApp(`/patterns/${pattern.id}`)
+    await screen.findByRole('button', { name: 'Voir en 3D' })
+    await act(() => app.router.navigate(`/patterns/${pattern.id}/edit`))
+    await app.user.click(await screen.findByRole('button', { name: 'Assembler en 3D' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Assemblage' })
+    await app.user.click(await within(dialog).findByRole('button', { name: 'Tête' }))
+    if (change) await app.user.click(within(dialog).getByRole('button', { name: 'Ajouter des yeux' }))
+    await act(() => app.router.navigate(-1))
+    return { ...app, edit: `/patterns/${pattern.id}/edit` }
+  }
+
+  it('Retour sans changement : ferme seulement l’assemblage', async () => {
+    const { router, edit } = await assembling(false)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(router.state.location.pathname).toBe(edit)
+  })
+
+  it('Retour après un changement : demande d’abord, et la question est utilisable', async () => {
+    const { user, router, edit } = await assembling(true)
+    const question = await screen.findByRole('alertdialog', { name: 'Abandonner l’assemblage ?' })
+    expect(question.closest('[inert]')).toBeNull()
+    expect(router.state.location.pathname).toBe(edit)
+    await user.click(within(question).getByRole('button', { name: 'Annuler' }))
+    expect(screen.getByRole('dialog', { name: 'Assemblage' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Œil n° 1' })).toBeInTheDocument()
+  })
+
+  it('rend le focus au bouton qui l’a ouvert', async () => {
+    const { user } = setup('/edit')
+    await user.click(await screen.findByRole('button', { name: 'Assembler en 3D' }))
+    await user.click(await screen.findByRole('button', { name: 'Valider' }))
+    expect(screen.getByRole('button', { name: 'Assembler en 3D' })).toHaveFocus()
   })
 })
 

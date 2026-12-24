@@ -1,12 +1,17 @@
 import { Component, Suspense, type ReactNode } from 'react'
 import { Button } from '../Button'
 import { Spinner } from '../Spinner'
+import { forgetFailedLoads } from './retryLazy'
 
 /** Plein écran pendant le chargement de l'assemblage, avec une sortie s'il n'arrive pas. */
 export class Assembly3dBoundary extends Component<{ children: ReactNode; onClose: () => void }, { failed: boolean }> {
   override state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
+  }
+  override componentDidCatch() {
+    // Rouvrir l'assemblage retentera le téléchargement.
+    forgetFailedLoads()
   }
   override render() {
     const { children, onClose } = this.props

@@ -36,6 +36,8 @@ describe('formModel', () => {
     const old = JSON.parse('{"title":"Ancien","steps":[{"title":"Tête","rows":[{"number":"1","value":"6ms"}]}]}')
     const values = completeDraft(old, emptyForm())
     expect(values).toMatchObject({ title: 'Ancien', eyes: [], steps: [{ title: 'Tête', piece: { stuffed: true } }] })
+    const settled = { ...emptyForm(), steps: [{ ...emptyStep(), piece: { ...emptyStep().piece, color: '#123456' } }] }
+    expect(completeDraft(old, settled).steps[0].piece.color).toBe('#123456')
     expect(completeDraft({ steps: [] }, emptyForm()).steps).toHaveLength(1)
   })
 

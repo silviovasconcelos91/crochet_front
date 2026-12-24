@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { useFieldArray, useForm, useWatch } from 'react-hook-form'
 import { Link, useBlocker, useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../../api/client'
@@ -37,6 +38,20 @@ export function PatternForm({ pattern }: { pattern?: Pattern }) {
   const [shown3d, setShown3d] = useState<string | null>(null)
   /** L'ouvrage au moment où l'on ouvre l'assemblage. */
   const [assembling, setAssembling] = useState<Project | null>(null)
+  const [assemblyChanged, setAssemblyChanged] = useState(false)
+  const [leavingAssembly, setLeavingAssembly] = useState(false)
+  const assembleButton = useRef<HTMLButtonElement>(null)
+
+  const openAssembly = () => {
+    setAssemblyChanged(false)
+    setLeavingAssembly(false)
+    setAssembling(projectOf(form))
+  }
+  const closeAssembly = () => {
+    // Le formulaire doit redevenir actif avant de pouvoir reprendre le focus.
+    flushSync(() => setAssembling(null))
+    assembleButton.current?.focus()
+  }
 
   const removeStep = (index: number) => {
     // Ce que la pièce portait est libéré avant qu'elle disparaisse.
@@ -60,15 +75,25 @@ export function PatternForm({ pattern }: { pattern?: Pattern }) {
   // Pas de blocage après succès, ni vers /login (session expirée : la redirection doit passer).
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      isDirty && !saved.current && nextLocation.pathname !== '/login' && currentLocation.pathname !== nextLocation.pathname,
+      (isDirty || assembling !== null) && !saved.current && nextLocation.pathname !== '/login' && currentLocation.pathname !== nextLocation.pathname,
   )
 
+  // « Retour » pendant l'assemblage : on quitte l'assemblage, pas le formulaire.
   useEffect(() => {
-    if (!isDirty) return
+    if (blocker.state !== 'blocked' || !assembling) return
+    blocker.reset()
+    // oxlint-disable-next-line react/set-state-in-effect -- réaction au routeur, pas un état dérivé
+    if (assemblyChanged) setLeavingAssembly(true)
+    else setAssembling(null)
+  }, [blocker, assembling, assemblyChanged])
+
+  const hasUnsaved = isDirty || (assembling !== null && assemblyChanged)
+  useEffect(() => {
+    if (!hasUnsaved) return
     const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault()
     window.addEventListener('beforeunload', onBeforeUnload)
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [isDirty])
+  }, [hasUnsaved])
 
   const persist = async (values: PatternFormValues) => {
     setBanner(null)
@@ -192,7 +217,7 @@ export function PatternForm({ pattern }: { pattern?: Pattern }) {
           <Button variant="secondary" aria-label="Ajouter une étape" onClick={() => steps.append(emptyStep())}>
             + Étape
           </Button>
-          <Button variant="secondary" onClick={() => setAssembling(projectOf(form))}>
+          <Button ref={assembleButton} variant="secondary" onClick={openAssembly}>
             Assembler en 3D
           </Button>
         </section>
@@ -206,7 +231,7 @@ export function PatternForm({ pattern }: { pattern?: Pattern }) {
         </div>
 
         <ConfirmDialog
-          open={blocker.state === 'blocked'}
+          open={blocker.state === 'blocked' && !assembling}
           title="Quitter sans enregistrer ?"
           message="Tes modifications seront perdues."
           confirmLabel="Quitter"
@@ -231,13 +256,16 @@ export function PatternForm({ pattern }: { pattern?: Pattern }) {
         />
       </form>
       {assembling && (
-        <Assembly3dBoundary onClose={() => setAssembling(null)}>
+        <Assembly3dBoundary onClose={closeAssembly}>
           <LazyAssemblyDialog
             project={assembling}
-            onCancel={() => setAssembling(null)}
+            onCancel={closeAssembly}
+            leaving={leavingAssembly}
+            onLeaving={setLeavingAssembly}
+            onChanged={() => setAssemblyChanged(true)}
             onValidate={(project) => {
               applyProject(form, project)
-              setAssembling(null)
+              closeAssembly()
             }}
           />
         </Assembly3dBoundary>

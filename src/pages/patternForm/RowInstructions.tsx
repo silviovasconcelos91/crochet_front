@@ -69,6 +69,9 @@ export function RowInstructions({ where, value, field, error, report, usedColors
     if (isOpen) list.current?.children[active]?.scrollIntoView({ block: 'nearest' })
   }, [isOpen, active])
 
+  // Un rang supprimé palette ouverte ne doit pas laisser l'étape en attente.
+  useEffect(() => (isOpen ? () => onChoosing(false) : undefined), [isOpen, onChoosing])
+
   const retarget = (next: Target | null) => {
     setTarget(next)
     setSelected(0)
@@ -115,6 +118,7 @@ export function RowInstructions({ where, value, field, error, report, usedColors
     const { key } = event
     if (key === 'ArrowDown') setSelected((active + 1) % options.length)
     else if (key === 'ArrowUp') setSelected((active - 1 + options.length) % options.length)
+    else if (key === 'Tab' && !target?.query) return retarget(null)
     else if (key === 'Enter' || key === 'Tab') pick(options[active])
     else if (key === 'Escape') retarget(null)
     else return
