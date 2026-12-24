@@ -6,10 +6,12 @@ import { TextField } from '../../components/TextField'
 import { LazyPieceViewer } from '../../components/view3d/LazyPieceViewer'
 import { View3dFrame } from '../../components/view3d/View3dFrame'
 import { usedColors } from '../../crochet3d/core/palette'
-import { analyzeStep, DEFAULT_COLOR } from '../../crochet3d/steps'
+import type { PieceSettings } from '../../crochet3d/project/project'
+import { analyzeStep } from '../../crochet3d/steps'
 import { nextRowNumber } from '../../lib/rowNumber'
 import { maxChars, requiredText } from '../../lib/validation'
 import { emptyRow, type PatternFormValues, type RowValues } from './formModel'
+import { PieceSettingsFields } from './PieceSettingsFields'
 import { RowInstructions } from './RowInstructions'
 
 interface StepFieldsProps {
@@ -21,10 +23,11 @@ interface StepFieldsProps {
   onRemove: () => void
   show3d: boolean
   onToggle3d: () => void
+  onCopies: (count: number) => void
 }
 
-export function StepFields({ index, count, form, onMoveUp, onMoveDown, onRemove, show3d, onToggle3d }: StepFieldsProps) {
-  const { register, control, getValues, formState: { errors } } = form
+export function StepFields({ index, count, form, onMoveUp, onMoveDown, onRemove, show3d, onToggle3d, onCopies }: StepFieldsProps) {
+  const { register, control, getValues, setValue, formState: { errors } } = form
   const rows = useFieldArray({ control, name: `steps.${index}.rows` })
   const stepErrors = errors.steps?.[index]
   const [open, setOpen] = useState(true)
@@ -38,10 +41,17 @@ export function StepFields({ index, count, form, onMoveUp, onMoveDown, onRemove,
   // Pendant le choix d'une couleur, « /rou » n'est pas encore un rang : la 3D garde son dernier état.
   if (!choosing && settled !== written) setSettled(written)
   const values = JSON.parse(written) as RowValues[]
-  const step = useMemo(() => analyzeStep(JSON.parse(settled) as RowValues[]), [settled])
+  const piece = useWatch({ control, name: `steps.${index}.piece` })
+  const { color, stuffed, flattened, pinched } = piece
+  const step = useMemo(
+    () => analyzeStep(JSON.parse(settled) as RowValues[], { stuffed, flattened, pinched }),
+    [settled, stuffed, flattened, pinched],
+  )
+  const changePiece = (patch: Partial<PieceSettings>) =>
+    setValue(`steps.${index}.piece`, { ...getValues(`steps.${index}.piece`), ...patch }, { shouldDirty: true })
   const colors = useMemo(
-    () => usedColors((JSON.parse(settled) as RowValues[]).map((r) => r.value).join('\n'), DEFAULT_COLOR),
-    [settled],
+    () => usedColors((JSON.parse(settled) as RowValues[]).map((r) => r.value).join('\n'), color),
+    [settled, color],
   )
   const [activeRow, setActiveRow] = useState<number | null>(null)
 
@@ -91,13 +101,14 @@ export function StepFields({ index, count, form, onMoveUp, onMoveDown, onRemove,
           >
             {show3d ? 'Masquer la 3D' : 'Voir en 3D'}
           </Button>
+          {show3d && <PieceSettingsFields step={n} piece={piece} onChange={changePiece} onCopies={onCopies} />}
           {show3d &&
             (step.analysis.shape.stitches.length ? (
               <div className="sticky top-14 z-20 -mx-3 bg-white px-3 py-2">
                 <View3dFrame className="h-[30dvh] rounded-2xl">
                   <LazyPieceViewer
                     analysis={step.analysis}
-                    baseColor={DEFAULT_COLOR}
+                    baseColor={color}
                     activeLine={activeRow === null ? null : activeRow + 1}
                     viewKey=""
                     scrollable

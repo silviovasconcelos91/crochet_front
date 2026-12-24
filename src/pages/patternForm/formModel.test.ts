@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Pattern } from '../../api/types'
-import { emptyForm, parseHookSize, toFormValues, toPatternInput, validateHookSize } from './formModel'
+import { completeDraft, emptyForm, emptyStep, parseHookSize, toFormValues, toPatternInput, validateHookSize } from './formModel'
 
 describe('formModel', () => {
   it('convertit les champs vides en null et trim les textes', () => {
@@ -8,7 +8,7 @@ describe('formModel', () => {
       ...emptyForm(),
       title: '  Lapin ',
       hookSizeMm: '3,5',
-      steps: [{ title: ' Tête ', rows: [{ number: ' 1 ', value: ' 6ms ' }] }],
+      steps: [{ ...emptyStep(), title: ' Tête ', rows: [{ number: ' 1 ', value: ' 6ms ' }] }],
     }
     expect(toPatternInput(values)).toEqual({
       title: 'Lapin',
@@ -18,6 +18,7 @@ describe('formModel', () => {
       sourceUrl: null,
       imageUrl: null,
       visibility: 'PRIVATE',
+      model3d: null,
       steps: [{ title: 'Tête', rows: [{ number: '1', value: '6ms' }] }],
     })
   })
@@ -29,6 +30,13 @@ describe('formModel', () => {
       steps: [{ title: 'Tête', rows: [{ number: '1', value: '6ms' }] }],
     } satisfies Pattern
     expect(toFormValues(pattern)).toMatchObject({ description: '', hookSizeMm: '3,5', yarn: 'Coton', sourceUrl: '', visibility: 'PUBLIC' })
+  })
+
+  it('complète un brouillon d’avant la 3D', () => {
+    const old = JSON.parse('{"title":"Ancien","steps":[{"title":"Tête","rows":[{"number":"1","value":"6ms"}]}]}')
+    const values = completeDraft(old, emptyForm())
+    expect(values).toMatchObject({ title: 'Ancien', eyes: [], steps: [{ title: 'Tête', piece: { stuffed: true } }] })
+    expect(completeDraft({ steps: [] }, emptyForm()).steps).toHaveLength(1)
   })
 
   it('parse et valide la taille du crochet', () => {

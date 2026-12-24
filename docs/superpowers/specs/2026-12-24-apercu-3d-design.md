@@ -34,7 +34,9 @@
 ## Choix du constructeur
 - Le code 3D est copié dans `src/crochet3d/`, qui devient sa référence ; le projet `crochet3d` n'évolue plus.
 - Les réglages de pièce n'apparaissent qu'en partie 3 : avant, ils ne seraient pas gardés.
-- three et CodeMirror en import dynamique ; le chargement initial ne grossit pas.
+- Pas de CodeMirror : les champs actuels restent, avec une palette écrite pour eux. Les pastilles sont sous le champ, un champ de texte ne pouvant pas en contenir.
+- three en import dynamique ; le chargement initial ne grossit que de l'analyse des rangs (environ 40 ko, 10 ko compressés).
+- Des réglages d'une version plus récente sont renvoyés tels quels tant qu'on n'y touche pas.
 - « 6ms dans cercle » est ajouté aux notations comprises. Un rang sur plusieurs lignes est lu comme une seule.
 - Un numéro qui n'est ni `N` ni `N-M` est toléré. Les numéros ne repartent pas forcément de 1 à chaque étape.
 

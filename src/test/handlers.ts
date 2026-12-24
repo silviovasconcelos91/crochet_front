@@ -125,6 +125,7 @@ function applyInput(target: DbPattern, input: PatternInput): void {
   target.imageUrl = input.imageUrl ?? null
   // Contrat : omis = PRIVATE, y compris sur PUT. Repasser en privé efface l'avancement des autres.
   target.visibility = input.visibility ?? 'PRIVATE'
+  target.model3d = input.model3d ?? null
   if (target.visibility === 'PRIVATE') target.otherProgress = {}
   target.steps = input.steps.map((step) => ({
     title: step.title,

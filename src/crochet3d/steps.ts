@@ -42,8 +42,11 @@ function toLine({ number, value }: StepRow): string {
   return known ? `R${known} : ${text}` : text
 }
 
+/** Le texte d'une étape pour le moteur 3D. */
+export const stepSource = (rows: StepRow[]): string => rows.map(toLine).join('\n')
+
 export function analyzeStep(rows: StepRow[], options: ShapeOptions = DEFAULT_SHAPE): StepAnalysis {
-  const analysis = analyze(rows.map(toLine).join('\n'), options)
+  const analysis = analyze(stepSource(rows), options)
   const drawable = (i: number) => rows[i].value.trim() !== ''
   const followsNumber = (i: number) => {
     let previous = i - 1

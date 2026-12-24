@@ -64,6 +64,7 @@ export function seedPattern(
       { title: 'Corps', rows: [{ number: '1', value: '12ms (12)' }] },
     ],
     progress: null,
+    model3d: null,
     ...overrides,
   }
   db.patterns.push(pattern)

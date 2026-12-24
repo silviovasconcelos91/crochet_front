@@ -51,6 +51,8 @@ export interface Pattern {
   author: Author
   /** Je suis l'auteur : édition et suppression possibles. */
   mine: boolean
+  /** Réglages 3D (JSON en texte, propre au front). Absent d'un serveur plus ancien. */
+  model3d?: string | null
 }
 
 export interface PatternSummary {
@@ -76,6 +78,7 @@ export interface PatternInput {
   sourceUrl?: string | null
   imageUrl?: string | null
   visibility?: Visibility
+  model3d?: string | null
   steps: { title: string; rows: { number: string; value: string }[] }[]
 }
 

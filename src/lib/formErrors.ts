@@ -19,6 +19,7 @@ const FIELD_LABELS: [RegExp, (...groups: number[]) => string][] = [
   [/^yarn$/, () => 'Laine'],
   [/^sourceUrl$/, () => 'URL source'],
   [/^imageUrl$/, () => 'URL image'],
+  [/^model3d$/, () => 'Réglages 3D'],
 ]
 
 /** Libellé lisible d'un champ serveur, pour situer les erreurs affichées dans le bandeau. */
