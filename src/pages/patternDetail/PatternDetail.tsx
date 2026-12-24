@@ -11,6 +11,7 @@ import { errorMessage } from '../../lib/errors'
 import { patternState } from '../../lib/progress'
 import { PatternInfo } from './PatternInfo'
 import { PatternMenu } from './PatternMenu'
+import { Preview3d } from './Preview3d'
 import { ProgressActions } from './ProgressActions'
 import { StepList } from './StepList'
 import { useProgressActions } from './useProgressActions'
@@ -70,6 +71,7 @@ export function PatternDetail({ pattern }: { pattern: Pattern }) {
         />
       </header>
       <PatternInfo pattern={pattern} />
+      <Preview3d pattern={pattern} />
       <StepList steps={pattern.steps} progress={pattern.progress} onSelectRow={actions.selectRow} />
       <ProgressActions pattern={pattern} actions={actions} />
 
