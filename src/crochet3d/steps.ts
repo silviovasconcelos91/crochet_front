@@ -21,6 +21,7 @@ export interface StepAnalysis {
   rows: RowReport[]
 }
 
+export const DEFAULT_COLOR = '#ee9db6'
 export const DEFAULT_SHAPE: ShapeOptions = { stuffed: true, flattened: false, pinched: false }
 
 /** « 3 », « 3-5 », « R3 », « Rang 3 à 5 » : les numéros que le moteur sait suivre. */

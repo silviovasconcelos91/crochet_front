@@ -3,9 +3,7 @@ import type { Pattern } from '../../api/types'
 import { Button } from '../../components/Button'
 import { LazyPieceViewer } from '../../components/view3d/LazyPieceViewer'
 import { View3dFrame } from '../../components/view3d/View3dFrame'
-import { analyzeStep, undrawnRows } from '../../crochet3d/steps'
-
-const DEFAULT_COLOR = '#ee9db6'
+import { analyzeStep, DEFAULT_COLOR, undrawnRows } from '../../crochet3d/steps'
 
 /** Aperçu 3D en lecture seule : l'étape en cours, son rang encadré. */
 export function Preview3d({ pattern }: { pattern: Pattern }) {

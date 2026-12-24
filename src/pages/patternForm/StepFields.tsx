@@ -1,12 +1,16 @@
-import { useState } from 'react'
-import { useFieldArray, type UseFormReturn } from 'react-hook-form'
+import { useMemo, useState } from 'react'
+import { useFieldArray, useWatch, type UseFormReturn } from 'react-hook-form'
 import { Button } from '../../components/Button'
 import { IconButton } from '../../components/IconButton'
-import { TextArea } from '../../components/TextArea'
 import { TextField } from '../../components/TextField'
+import { LazyPieceViewer } from '../../components/view3d/LazyPieceViewer'
+import { View3dFrame } from '../../components/view3d/View3dFrame'
+import { usedColors } from '../../crochet3d/core/palette'
+import { analyzeStep, DEFAULT_COLOR } from '../../crochet3d/steps'
 import { nextRowNumber } from '../../lib/rowNumber'
 import { maxChars, requiredText } from '../../lib/validation'
-import { emptyRow, type PatternFormValues } from './formModel'
+import { emptyRow, type PatternFormValues, type RowValues } from './formModel'
+import { RowInstructions } from './RowInstructions'
 
 interface StepFieldsProps {
   index: number
@@ -15,15 +19,31 @@ interface StepFieldsProps {
   onMoveUp: () => void
   onMoveDown: () => void
   onRemove: () => void
+  show3d: boolean
+  onToggle3d: () => void
 }
 
-export function StepFields({ index, count, form, onMoveUp, onMoveDown, onRemove }: StepFieldsProps) {
+export function StepFields({ index, count, form, onMoveUp, onMoveDown, onRemove, show3d, onToggle3d }: StepFieldsProps) {
   const { register, control, getValues, formState: { errors } } = form
   const rows = useFieldArray({ control, name: `steps.${index}.rows` })
   const stepErrors = errors.steps?.[index]
   const [open, setOpen] = useState(true)
   const isOpen = open || stepErrors !== undefined
   const n = index + 1
+
+  // Comparées par contenu : react-hook-form peut rendre un nouveau tableau identique.
+  const written = JSON.stringify(useWatch({ control, name: `steps.${index}.rows` }) ?? [])
+  const [choosing, setChoosing] = useState(false)
+  const [settled, setSettled] = useState(written)
+  // Pendant le choix d'une couleur, « /rou » n'est pas encore un rang : la 3D garde son dernier état.
+  if (!choosing && settled !== written) setSettled(written)
+  const values = JSON.parse(written) as RowValues[]
+  const step = useMemo(() => analyzeStep(JSON.parse(settled) as RowValues[]), [settled])
+  const colors = useMemo(
+    () => usedColors((JSON.parse(settled) as RowValues[]).map((r) => r.value).join('\n'), DEFAULT_COLOR),
+    [settled],
+  )
+  const [activeRow, setActiveRow] = useState<number | null>(null)
 
   const addRow = () => {
     const last = getValues(`steps.${index}.rows.${rows.fields.length - 1}.number`) ?? ''
@@ -63,6 +83,31 @@ export function StepFields({ index, count, form, onMoveUp, onMoveDown, onRemove 
 
       {isOpen && (
         <>
+          <Button
+            variant="ghost"
+            className="self-start"
+            aria-label={show3d ? `Masquer la 3D de l’étape ${n}` : `Voir l’étape ${n} en 3D`}
+            onClick={onToggle3d}
+          >
+            {show3d ? 'Masquer la 3D' : 'Voir en 3D'}
+          </Button>
+          {show3d &&
+            (step.analysis.shape.stitches.length ? (
+              <div className="sticky top-14 z-20 -mx-3 bg-white px-3 py-2">
+                <View3dFrame className="h-[30dvh] rounded-2xl">
+                  <LazyPieceViewer
+                    analysis={step.analysis}
+                    baseColor={DEFAULT_COLOR}
+                    activeLine={activeRow === null ? null : activeRow + 1}
+                    viewKey=""
+                    scrollable
+                  />
+                </View3dFrame>
+              </div>
+            ) : (
+              <p className="py-2 text-center text-stone-600">Écris un premier rang, par exemple « 6ms dans un cercle magique ».</p>
+            ))}
+          <p className="px-1 text-sm text-stone-500">Tape « / » dans un rang pour changer de couleur.</p>
           <ol className="flex flex-col gap-2">
             {rows.fields.map((row, r) => {
               const rowErrors = stepErrors?.rows?.[r]
@@ -76,14 +121,15 @@ export function StepFields({ index, count, form, onMoveUp, onMoveDown, onRemove 
                     error={rowErrors?.number?.message}
                     {...register(`steps.${index}.rows.${r}.number`, { validate: requiredText, maxLength: maxChars(20) })}
                   />
-                  <TextArea
-                    className="flex-1"
-                    label={`Instructions du rang ${r + 1} de l’étape ${n}`}
-                    hideLabel
-                    rows={1}
-                    placeholder="ex : 6ms dans un cercle magique (6)"
+                  <RowInstructions
+                    where={`rang ${r + 1} de l’étape ${n}`}
+                    value={values[r]?.value ?? ''}
+                    field={register(`steps.${index}.rows.${r}.value`, { validate: requiredText })}
                     error={rowErrors?.value?.message}
-                    {...register(`steps.${index}.rows.${r}.value`, { validate: requiredText })}
+                    report={step.rows[r]}
+                    usedColors={colors}
+                    onFocus={() => setActiveRow(r)}
+                    onChoosing={setChoosing}
                   />
                   <IconButton
                     label={`Supprimer le rang ${r + 1} de l’étape ${n}`}

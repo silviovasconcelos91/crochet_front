@@ -28,6 +28,8 @@ export function PatternForm({ pattern }: { pattern?: Pattern }) {
   const [banner, setBanner] = useState<string | null>(null)
   const [draft, setDraft] = useState(() => readDraft(pattern?.id))
   const saved = useRef(false)
+  // Une seule vue 3D à la fois : chacune occupe la carte graphique.
+  const [shown3d, setShown3d] = useState<string | null>(null)
   const [confirmPrivate, setConfirmPrivate] = useState<PatternFormValues | null>(null)
 
   const restoreDraft = () => {
@@ -169,6 +171,8 @@ export function PatternForm({ pattern }: { pattern?: Pattern }) {
             onMoveUp={() => steps.move(index, index - 1)}
             onMoveDown={() => steps.move(index, index + 1)}
             onRemove={() => steps.remove(index)}
+            show3d={shown3d === field.id}
+            onToggle3d={() => setShown3d(shown3d === field.id ? null : field.id)}
           />
         ))}
         <Button variant="secondary" aria-label="Ajouter une étape" onClick={() => steps.append(emptyStep())}>
