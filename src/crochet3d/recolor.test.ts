@@ -129,15 +129,15 @@ describe('lignes de plusieurs rangs', () => {
   })
 })
 
-it('au hasard : mêmes mailles, couleurs voulues, coloration après coloration', () => {
-  let seed = 7
+it.each([7, 11, 23, 42, 99])('au hasard (%i) : mêmes mailles, couleurs voulues, coloration après coloration', (firstSeed) => {
+  let seed = firstSeed
   const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n
   const shapes = [
     ['6 ms dans un cm (6)', '6 aug (12)', '(1 ms, 1 aug) x6 (18)', '4-6|18 ms', '7|[bleu] 6 ms, [rose] 6 ms, 6 ms', '8|(1 ms, 1 dim) x6 (12)', '9|dim tout le tour, fermer'],
     ['cercle magique (8)', 'aug tout le tour, 1 mc', '((1 ms) x3, 1 aug) x4', '20 br', '5-6|2 br dans la même maille, 2 br ensemble, (1 ms, 2 db) tout le tour'],
   ]
   let done = 0
-  for (let run = 0; run < 250; run++) {
+  for (let run = 0; run < 50; run++) {
     let rows = rowsOf(...shapes[run % shapes.length])
     for (let turn = 0; turn < 3; turn++) {
       const before = analyzeStep(rows).analysis.rounds.flatMap((r) => r.stitches)
@@ -157,5 +157,5 @@ it('au hasard : mêmes mailles, couleurs voulues, coloration après coloration',
       done++
     }
   }
-  expect(done).toBe(750)
+  expect(done).toBe(150)
 })

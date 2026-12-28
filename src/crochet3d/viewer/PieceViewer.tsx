@@ -2,6 +2,7 @@ import type { Analysis } from '../core/analyze'
 import { CameraRig } from './CameraRig'
 import { PieceMesh } from './PieceMesh'
 import { Stage } from './Stage'
+import type { StitchSelection } from './useStitchGesture'
 
 export interface PieceViewerProps {
   analysis: Analysis
@@ -11,6 +12,8 @@ export interface PieceViewerProps {
   viewKey: string
   /** Inside a page: vertical swipes and the wheel keep scrolling it. */
   scrollable?: boolean
+  /** One finger or the left button selects stitches; two fingers or the right button turn. */
+  select?: StitchSelection
 }
 
 export function PieceViewer({ viewKey, scrollable = false, ...piece }: PieceViewerProps) {
@@ -23,6 +26,7 @@ export function PieceViewer({ viewKey, scrollable = false, ...piece }: PieceView
         viewKey={viewKey}
         follow
         scrollable={scrollable}
+        selecting={piece.select !== undefined}
       />
       <PieceMesh {...piece} />
     </Stage>

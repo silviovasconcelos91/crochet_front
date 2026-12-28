@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
-import { PerspectiveCamera, Vector3 } from 'three'
+import { MOUSE, PerspectiveCamera, TOUCH, Vector3 } from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { Vec3 } from '../core/types'
 import { FOV } from './Stage'
@@ -15,10 +15,12 @@ interface Props {
   follow: boolean
   /** Leaves vertical swipes and the plain wheel to the page. */
   scrollable?: boolean
+  /** Leaves one finger and the left button to the selection. */
+  selecting?: boolean
 }
 
 /** Orbits around the subject. When it grows, keeps the zoom chosen by the user. */
-export function CameraRig({ center, radius, viewKey, follow, scrollable = false }: Props) {
+export function CameraRig({ center, radius, viewKey, follow, scrollable = false, selecting = false }: Props) {
   const camera = useThree((s) => s.camera) as PerspectiveCamera
   const domElement = useThree((s) => s.gl.domElement)
   const size = useThree((s) => s.size)
@@ -41,7 +43,6 @@ export function CameraRig({ center, radius, viewKey, follow, scrollable = false 
     }
     domElement.addEventListener('wheel', leaveToPage, { capture: true, passive: true })
     controls.connect(domElement)
-    if (scrollable) domElement.style.touchAction = 'pan-y'
     controls.enablePan = false
     controls.enableDamping = true
     const refresh = () => invalidate()
@@ -52,6 +53,11 @@ export function CameraRig({ center, radius, viewKey, follow, scrollable = false 
       controls.dispose()
     }
   }, [controls, domElement, invalidate, scrollable])
+  useEffect(() => {
+    domElement.style.touchAction = scrollable && !selecting ? 'pan-y' : 'none'
+    controls.mouseButtons = { LEFT: selecting ? null : MOUSE.ROTATE, MIDDLE: MOUSE.DOLLY, RIGHT: selecting ? MOUSE.ROTATE : MOUSE.PAN }
+    controls.touches = { ONE: selecting ? null : TOUCH.ROTATE, TWO: selecting ? TOUCH.DOLLY_ROTATE : TOUCH.DOLLY_PAN }
+  }, [controls, domElement, scrollable, selecting])
 
   useLayoutEffect(() => {
     if (!radius) return

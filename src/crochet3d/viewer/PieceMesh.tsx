@@ -2,11 +2,16 @@ import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Color, DoubleSide, InstancedMesh, Matrix4, Quaternion, Vector3 } from 'three'
 import type { Analysis } from '../core/analyze'
+import { useStitchGesture, type StitchSelection } from './useStitchGesture'
 import { edgeGeometry, liningGeometry, stitchGeometry } from './geometry'
 
 const ERROR_COLOR = new Color('#ff8a1f')
 const HIGHLIGHT_COLOR = '#00b4d8'
 const LOW_DETAIL_ABOVE = 8000
+/** Selected stitches are tinted; the second one is for yarn close to the first. */
+const SELECTED_COLORS = [new Color('#00b4ff'), new Color('#ff2fd0')]
+
+const distance = (a: Color, b: Color) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b)
 
 interface Props {
   analysis: Analysis
@@ -14,11 +19,16 @@ interface Props {
   activeLine?: number | null
   onPickLine?: (line: number) => void
   selected?: boolean
+  /** Lets single stitches be selected. */
+  select?: StitchSelection
 }
 
-function Stitches({ analysis, baseColor, onPickLine, selected = false }: Props) {
+type Gesture = ReturnType<typeof useStitchGesture>
+
+function Stitches({ analysis, baseColor, onPickLine, selected = false, gesture }: Props & { gesture: Gesture }) {
   const mesh = useRef<InstancedMesh>(null)
   const invalidate = useThree((s) => s.invalidate)
+  const { shown, handlers } = gesture
   const { rounds, shape } = analysis
   const total = shape.stitches.length
   const detailed = total <= LOW_DETAIL_ABOVE
@@ -54,11 +64,15 @@ function Stitches({ analysis, baseColor, onPickLine, selected = false }: Props) 
       const round = rounds[s.round]
       color.set(s.color ?? baseColor)
       if (round.hasError) color.lerp(ERROR_COLOR, 0.4)
+      if (shown?.has(i)) {
+        const [tint, other] = SELECTED_COLORS
+        color.lerp(distance(color, tint) < 0.6 ? other : tint, 0.75)
+      }
       target.setColorAt(i, color)
     })
     if (target.instanceColor) target.instanceColor.needsUpdate = true
     invalidate()
-  }, [shape, rounds, baseColor, geometry, invalidate])
+  }, [shape, rounds, baseColor, geometry, invalidate, shown])
 
   const pick = onPickLine && ((e: ThreeEvent<MouseEvent>) => {
     // A drag that ends on a stitch is a rotation, not a click.
@@ -68,20 +82,21 @@ function Stitches({ analysis, baseColor, onPickLine, selected = false }: Props) 
   })
 
   return (
-    <instancedMesh key={`${total}-${detailed}`} ref={mesh} args={[geometry, undefined, total]} onClick={pick}>
+    <instancedMesh key={`${total}-${detailed}`} ref={mesh} args={[geometry, undefined, total]} onClick={pick} {...handlers}>
       <meshStandardMaterial roughness={0.85} emissive={selected ? '#0b7488' : '#000000'} />
     </instancedMesh>
   )
 }
 
-function Lining({ analysis, baseColor }: Pick<Props, 'analysis' | 'baseColor'>) {
+function Lining({ analysis, baseColor, gesture }: Pick<Props, 'analysis' | 'baseColor'> & { gesture: Gesture }) {
   const geometry = useMemo(
     () => liningGeometry(analysis.shape.profile, analysis.rounds.map((r) => r.stitches[0].color ?? baseColor)),
     [analysis, baseColor],
   )
   useEffect(() => () => geometry.dispose(), [geometry])
   return (
-    <mesh geometry={geometry}>
+    // Between two stitches, it stops the pointer from reaching the far side.
+    <mesh geometry={geometry} {...gesture.handlers}>
       <meshStandardMaterial vertexColors side={DoubleSide} roughness={1} />
     </mesh>
   )
@@ -106,11 +121,12 @@ function ActiveRounds({ analysis, activeLine }: { analysis: Analysis; activeLine
 
 /** One crocheted piece, in its own coordinates. */
 export function PieceMesh(props: Props) {
+  const gesture = useStitchGesture(props.analysis, props.select)
   if (!props.analysis.shape.stitches.length) return null
   return (
     <>
-      <Stitches {...props} />
-      <Lining analysis={props.analysis} baseColor={props.baseColor} />
+      <Stitches {...props} gesture={gesture} />
+      <Lining analysis={props.analysis} baseColor={props.baseColor} gesture={gesture} />
       {props.activeLine != null && <ActiveRounds analysis={props.analysis} activeLine={props.activeLine} />}
     </>
   )

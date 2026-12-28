@@ -3,8 +3,6 @@ import { useFieldArray, useWatch, type UseFormReturn } from 'react-hook-form'
 import { Button } from '../../components/Button'
 import { IconButton } from '../../components/IconButton'
 import { TextField } from '../../components/TextField'
-import { LazyPieceViewer } from '../../components/view3d/LazyPieceViewer'
-import { View3dFrame } from '../../components/view3d/View3dFrame'
 import { usedColors } from '../../crochet3d/core/palette'
 import type { PieceSettings } from '../../crochet3d/project/project'
 import { analyzeStep } from '../../crochet3d/steps'
@@ -13,6 +11,7 @@ import { maxChars, requiredText } from '../../lib/validation'
 import { emptyRow, type PatternFormValues, type RowValues } from './formModel'
 import { PieceSettingsFields } from './PieceSettingsFields'
 import { RowInstructions } from './RowInstructions'
+import { StepPreview } from './StepPreview'
 
 interface StepFieldsProps {
   index: number
@@ -53,6 +52,20 @@ export function StepFields({ index, count, form, onMoveUp, onMoveDown, onRemove,
     () => usedColors((JSON.parse(settled) as RowValues[]).map((r) => r.value).join('\n'), color),
     [settled, color],
   )
+  /** Colorations faites depuis la 3D, tant que le texte est resté celui qu'elles ont écrit. */
+  const [history, setHistory] = useState<{ before: string; after: string }[]>([])
+  const setRows = (next: RowValues[]) => setValue(`steps.${index}.rows`, next, { shouldDirty: true, shouldValidate: errors.steps !== undefined })
+  const recolorRows = (next: RowValues[]) => {
+    const written = JSON.stringify(getValues(`steps.${index}.rows`))
+    setRows(next)
+    setHistory([...(history.at(-1)?.after === written ? history : []), { before: written, after: JSON.stringify(next) }])
+  }
+  const undo = () => {
+    const last = history.at(-1)
+    if (!last) return
+    setRows(JSON.parse(last.before) as RowValues[])
+    setHistory(history.slice(0, -1))
+  }
   const [activeRow, setActiveRow] = useState<number | null>(null)
 
   const addRow = () => {
@@ -104,18 +117,15 @@ export function StepFields({ index, count, form, onMoveUp, onMoveDown, onRemove,
           {show3d && <PieceSettingsFields step={n} piece={piece} onChange={changePiece} onCopies={onCopies} />}
           {show3d &&
             (step.analysis.shape.stitches.length ? (
-              // Sur téléphone, le clavier ne laisserait plus de place : la vue défile avec la page.
-              <div className="top-14 z-20 -mx-3 bg-white px-3 py-2 pointer-fine:sticky">
-                <View3dFrame className="h-[30dvh] rounded-2xl">
-                  <LazyPieceViewer
-                    analysis={step.analysis}
-                    baseColor={color}
-                    activeLine={activeRow === null ? null : activeRow + 1}
-                    viewKey=""
-                    scrollable
-                  />
-                </View3dFrame>
-              </div>
+              <StepPreview
+                rows={values}
+                analysis={step.analysis}
+                baseColor={color}
+                usedColors={colors}
+                activeLine={activeRow === null ? null : activeRow + 1}
+                onRecolor={recolorRows}
+                onUndo={history.at(-1)?.after === written ? undo : undefined}
+              />
             ) : (
               <p className="py-2 text-center text-stone-600">Écris un premier rang, par exemple « 6ms dans un cercle magique ».</p>
             ))}
