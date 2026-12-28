@@ -1,7 +1,7 @@
 import { COLORS, findColor } from './colors'
 import { MAX_DEPTH, MAX_NUMBER, MAX_ROUNDS } from './limits'
 import { fold, suggest } from './text'
-import type { Diagnostic, Node, ParseResult, Round, StitchMode, StitchType } from './types'
+import type { Diagnostic, Item, Node, ParseResult, Round, StitchMode, StitchType } from './types'
 
 /** Stops reading the current line. Offsets are relative to the line. */
 class LineError extends Error {
@@ -53,6 +53,8 @@ class LineReader {
   pos = 0
   closed = false
   readonly warnings: string[] = []
+  /** Instructions of the round itself, outside any group. */
+  readonly written: Item[] = []
   private depth = 0
   /** The current group already holds a stitch. */
   private afterStitch = false
@@ -99,7 +101,13 @@ class LineReader {
         return out
       }
       this.afterStitch = hasStitch(out)
-      out.push(...this.item())
+      const from = this.pos
+      const nodes = this.item()
+      if (this.depth === 0) {
+        const { length } = this.text.slice(from, this.pos).trimEnd()
+        this.written.push({ from, to: from + length, nodes })
+      }
+      out.push(...nodes)
     }
   }
 
@@ -287,6 +295,7 @@ export function parse(source: string): ParseResult {
       first,
       last,
       nodes: [],
+      items: [],
       declared: null,
       unreadable: false,
     }
@@ -302,6 +311,7 @@ export function parse(source: string): ParseResult {
       const reader = new LineReader(text.slice(0, bodyStart + end), raw)
       reader.pos = bodyStart
       round.nodes = reader.items(null)
+      round.items = reader.written
       round.declared = declared
 
       if (closed) {
@@ -332,6 +342,7 @@ export function parse(source: string): ParseResult {
       }
       report(e.message, e.from, e.to)
       round.nodes = []
+      round.items = []
       round.unreadable = true
     }
 

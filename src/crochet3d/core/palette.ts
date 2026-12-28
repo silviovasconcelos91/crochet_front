@@ -63,7 +63,7 @@ export function matchColors(query: string): string[] {
   return [...starts, ...names.filter((n) => !starts.includes(n) && fold(n).includes(` ${key}`))]
 }
 
-const nameOf = (hex: string) => Object.keys(COLORS).find((n) => COLORS[n] === hex) ?? hex
+export const nameOf = (hex: string) => Object.keys(COLORS).find((n) => COLORS[n] === hex) ?? hex
 
 /** Colors of a piece in order of appearance, its starting color first. */
 export function usedColors(source: string, baseColor: string): { name: string; hex: string }[] {

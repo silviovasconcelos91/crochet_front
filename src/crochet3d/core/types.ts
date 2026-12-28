@@ -28,6 +28,13 @@ export type Node =
   | { kind: 'color'; color: string }
   | { kind: 'ring' }
 
+/** What one instruction of a round says, and where. Offsets are relative to the line. */
+export interface Item {
+  from: number
+  to: number
+  nodes: Node[]
+}
+
 /** One source line describing one round, or a range of identical rounds. */
 export interface Round extends SourceSpan {
   /** The line carries its own number. */
@@ -35,6 +42,8 @@ export interface Round extends SourceSpan {
   first: number
   last: number
   nodes: Node[]
+  /** The same nodes, as they are written. */
+  items: Item[]
   declared: number | null
   /** The line could not be read: it is not drawn. */
   unreadable: boolean

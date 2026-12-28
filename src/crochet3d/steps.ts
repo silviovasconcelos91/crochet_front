@@ -28,30 +28,41 @@ export const DEFAULT_SHAPE: ShapeOptions = { stuffed: true, flattened: false, pi
 /** « 3 », « 3-5 », « R3 », « Rang 3 à 5 » : les numéros que le moteur sait suivre. */
 const NUMBER = /^(?:rangs?|tours?|rg|r|t)? *(\d+)(?: *(?:-|a|au) *(\d+))? *[:.)]?$/
 
-function readNumber(text: string): string | null {
+export function readNumber(text: string): string | null {
   const m = NUMBER.exec(fold(text).trim())
   if (!m) return null
   return m[2] ? `${m[1]}-${m[2]}` : m[1]
 }
 
-/** Une ligne du moteur par rang : la ligne n + 1 est toujours le rang d'index n. */
-function toLine({ number, value }: StepRow): string {
-  const text = value
+/** « couleur : rouge » n'est lu qu'en début de ligne, sans numéro : même sens entre crochets. */
+export const withBrackets = (value: string): string =>
+  value
     .normalize('NFC')
     .split('\n')
-    .map((line) => line.trim())
-    // Les notes n'ont rien à dessiner.
-    .filter((line) => !line.startsWith('#'))
-    // « couleur : rouge » n'est lu qu'en début de ligne, sans numéro : même sens entre crochets.
     .map((line) => {
       const [token] = colorTokens(line)
-      return token && !token.bracketed ? `[${token.hex}]` : line
+      return token && !token.bracketed ? `[${line.slice(token.from, token.to)}]` : line
     })
+    .join('\n')
+
+/** Les instructions sur une ligne, notes effacées. Chaque caractère garde sa place. */
+export const readable = (value: string): string =>
+  value
+    .split('\n')
+    // Les notes n'ont rien à dessiner.
+    .map((line) => (line.trimStart().startsWith('#') ? ' '.repeat(line.length) : line))
     .join(' ')
-    .trim()
-  if (!text) return ''
+
+/** Ce que le moteur lit avant les instructions. */
+export function linePrefix(number: string): string {
   const known = readNumber(number)
-  return known ? `R${known} : ${text}` : text
+  return known ? `R${known} : ` : ''
+}
+
+/** Une ligne du moteur par rang : la ligne n + 1 est toujours le rang d'index n. */
+function toLine({ number, value }: StepRow): string {
+  const text = readable(withBrackets(value))
+  return text.trim() ? linePrefix(number) + text : ''
 }
 
 /** Le texte d'une étape pour le moteur 3D. */

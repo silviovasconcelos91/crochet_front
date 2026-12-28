@@ -4,7 +4,7 @@ import type { CountedRound, CountResult, Diagnostic, Node, ParseResult, Stitch }
 const plural = (n: number, word: string) => `${n} ${word}${n > 1 ? 's' : ''}`
 
 /** Stitches of the round below used by one pass over these nodes. */
-function consumption(nodes: Node[]): number {
+export function consumption(nodes: Node[]): number {
   let total = 0
   for (const n of nodes) {
     if (n.kind === 'stitch') total += n.count * (n.mode === 'dim' ? 2 : 1)
@@ -16,7 +16,7 @@ function consumption(nodes: Node[]): number {
 class RoundTooBig extends Error {}
 
 /** Unrolls one round into its stitches. */
-class RoundBuilder {
+export class RoundBuilder {
   stitches: Stitch[] = []
   consumed = 0
 
