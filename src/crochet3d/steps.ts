@@ -45,13 +45,37 @@ export const withBrackets = (value: string): string =>
     })
     .join('\n')
 
-/** Les instructions sur une ligne, notes effacées. Chaque caractère garde sa place. */
-export const readable = (value: string): string =>
-  value
-    .split('\n')
-    // Les notes n'ont rien à dessiner.
-    .map((line) => (line.trimStart().startsWith('#') ? ' '.repeat(line.length) : line))
-    .join(' ')
+export interface Readable {
+  text: string
+  /** Pour chaque caractère de `text`, sa place dans les instructions. */
+  at: number[]
+}
+
+/** Les instructions sur une seule ligne, sans les notes : elles n'ont rien à dessiner. */
+export function readable(value: string): Readable {
+  let text = ''
+  let at: number[] = []
+  let start = 0
+  let isFirst = true
+  for (const line of value.split('\n')) {
+    const trimmed = line.trim()
+    if (!trimmed.startsWith('#')) {
+      if (!isFirst) {
+        text += ' '
+        at.push(start - 1)
+      }
+      isFirst = false
+      const from = start + line.length - line.trimStart().length
+      text += trimmed
+      for (let i = 0; i < trimmed.length; i++) at.push(from + i)
+    }
+    start += line.length + 1
+  }
+  const lead = text.length - text.trimStart().length
+  text = text.trim()
+  at = at.slice(lead, lead + text.length)
+  return { text, at }
+}
 
 /** Ce que le moteur lit avant les instructions. */
 export function linePrefix(number: string): string {
@@ -61,8 +85,8 @@ export function linePrefix(number: string): string {
 
 /** Une ligne du moteur par rang : la ligne n + 1 est toujours le rang d'index n. */
 function toLine({ number, value }: StepRow): string {
-  const text = readable(withBrackets(value))
-  return text.trim() ? linePrefix(number) + text : ''
+  const { text } = readable(withBrackets(value))
+  return text ? linePrefix(number) + text : ''
 }
 
 /** Le texte d'une étape pour le moteur 3D. */

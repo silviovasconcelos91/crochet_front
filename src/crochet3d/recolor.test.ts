@@ -100,6 +100,38 @@ describe('recolor', () => {
   })
 })
 
+describe('ce qui ne se dessine pas n’est jamais perdu', () => {
+  const second = (value: string, stitches: number[] | undefined, hex = RED) => {
+    const rows = rowsOf('6 ms dans un cm', value)
+    return paint(rows, pick(rows, 2, stitches), hex)[1]
+  }
+
+  it('note après une couleur', () => {
+    expect(second('couleur : bleu\n# note importante\n6 ms', [0])).toBe('# note importante\n[rouge] 1 ms, [bleu] 5 ms')
+    expect(second('[bleu]\n# note importante\n6 ms', undefined)).toBe('# note importante\n[rouge] 6 ms')
+    expect(second('3 ms, [bleu]\n# a , b   c\n3 ms', [1])).toContain('# a , b   c')
+  })
+
+  it('mailles en l’air, cercle, fermeture et « fermer » dans un groupe', () => {
+    expect(second('(1 br, 1 ml) x6', [0])).toBe('[rouge] 1 br, 1 ml, [rose] (1 br, 1 ml) x5')
+    expect(second('[rouge] 1 br, 1 ml, [rose] (1 br, 1 ml) x5', undefined, DEFAULT_COLOR)).toBe('(1 br, 1 ml) x6')
+    expect(second('(1 br, 1 ml) x3, [rouge] (1 br, 1 ml) x3', undefined, '#2f6db5')).toBe('[bleu] (1 br, 1 ml) x6')
+    expect(second('(6 ms, fermer)', [0])).toBe('[rouge] 1 ms, [rose] 5 ms, fermer')
+    expect(second('(6 ms, 1 mc dans la première maille)', [0])).toBe('[rouge] 1 ms, [rose] 5 ms, 1 mc dans la première maille')
+    const ring = rowsOf('(6 ms dans un cercle magique) (6)')
+    expect(paint(ring, [0, 1])[0]).toBe('[rouge] 2 ms, [rose] 4 ms dans un cercle magique (6)')
+  })
+
+  it('recoller ne perd ni note ni mots', () => {
+    expect(second('(3 ms\n# note\n), [rouge] 3 ms', undefined, DEFAULT_COLOR)).toContain('# note')
+    expect(second('3 ms dans les 3 mailles suivantes, [rouge] 3 ms', undefined, DEFAULT_COLOR)).toBe('3 ms dans les 3 mailles suivantes, 3 ms')
+  })
+
+  it('« 1 ml » avant la couleur du rang', () => {
+    expect(second('1 ml, [rouge] 6 ms', [2], '#2f6db5')).toBe('1 ml, [rouge] 2 ms, [bleu] 1 ms, [rouge] 3 ms')
+  })
+})
+
 describe('lignes de plusieurs rangs', () => {
   const rows = rowsOf('6 ms dans un cm', '2-5|6 ms (6)', '6|6 ms')
   it('sélection identique sur tous : pas de question', () => {
@@ -120,6 +152,23 @@ describe('lignes de plusieurs rangs', () => {
     ])
   })
 
+  it('séparer garde les rangs qui ne se dessinent pas', () => {
+    const shrinking = rowsOf('6 ms dans un cm', '6 aug', '3-8|dim tout le tour')
+    expect(paint(shrinking, pick(shrinking, 3, [0]), RED, 'split').map((r) => r.split('|')[0]).at(-1)).toMatch(/-8$/)
+  })
+
+  it('le rang d’avant rend sa couleur à une ligne où elle change d’un rang à l’autre', () => {
+    const carried = rowsOf('6 ms dans un cm', '6 aug', '3-5|6 ms, [bleu] 6 ms', '6|12 ms')
+    expect(paint(carried, pick(carried, 2))).toEqual(['6 ms dans un cm', '[rouge] 6 aug [rose]', '3-5|6 ms, [bleu] 6 ms', '6|12 ms'])
+    const counted = rowsOf('6 ms dans un cm (6)', '2-3|6 ms, [bleu]')
+    expect(paint(counted, pick(counted, 1, [5]))).toEqual(['5 ms, [rouge] 1 ms dans un cm [rose] (6)', '2-3|6 ms, [bleu]'])
+  })
+
+  it('tous les rangs choisis : pas de question, même s’ils grandissent', () => {
+    const growing = rowsOf('6 ms dans un cm', '2-3|aug tout le tour')
+    expect(paint(growing, [2, 3].flatMap((r) => pick(growing, r)))[1]).toBe('2-3|[rouge] aug tout le tour')
+  })
+
   it('garde le préfixe du numéro, et ne sépare pas une plage écrite dans les instructions', () => {
     const named = rowsOf('R1|6 ms dans un cm', 'R2 à 3|6 ms')
     expect(paint(named, pick(named, 3), RED, 'split')).toEqual(['R1|6 ms dans un cm', 'R2|6 ms', 'R3|[rouge] 6 ms'])
@@ -134,6 +183,7 @@ it.each([7, 11, 23, 42, 99])('au hasard (%i) : mêmes mailles, couleurs voulues,
   const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n
   const shapes = [
     ['6 ms dans un cm (6)', '6 aug (12)', '(1 ms, 1 aug) x6 (18)', '4-6|18 ms', '7|[bleu] 6 ms, [rose] 6 ms, 6 ms', '8|(1 ms, 1 dim) x6 (12)', '9|dim tout le tour, fermer'],
+    ['6 ms dans un\n  cm', '1 ml, [bleu] (1 br, 1 ml, 1 aug) x3, 1 mc dans la première maille', '3-5|9 ms, fermer', '# note\n(2 ms, 1 ml, 1 dim) x2, 1 ms\n# autre  note'],
     ['cercle magique (8)', 'aug tout le tour, 1 mc', '((1 ms) x3, 1 aug) x4', '20 br', '5-6|2 br dans la même maille, 2 br ensemble, (1 ms, 2 db) tout le tour'],
   ]
   let done = 0
@@ -153,6 +203,8 @@ it.each([7, 11, 23, 42, 99])('au hasard (%i) : mêmes mailles, couleurs voulues,
         // L'autre moitié d'une augmentation suit celle qui est choisie.
         if (s.mode !== 'aug' || picked.has(i)) expect(s.color ?? DEFAULT_COLOR).toBe(wanted)
       })
+      const quiet = (r: StepRow[]) => r.flatMap((x) => x.value.match(/#.*|fermer/g) ?? []).join()
+      expect(quiet(result.rows)).toContain('autre  note'.repeat(run % 3 === 1 ? 1 : 0))
       rows = result.rows
       done++
     }

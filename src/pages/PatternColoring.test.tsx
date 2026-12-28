@@ -99,7 +99,11 @@ describe('colorer depuis la 3D', () => {
     }
     const question = await ask()
     expect(question).toHaveTextContent('l’avancement peut se décaler')
-    await user.click(within(question).getByRole('button', { name: 'Annuler' }))
+    await user.click(screen.getByRole('button', { name: 'Tourner' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Sélectionner' }))
+    await user.click(screen.getByRole('button', { name: 'rouge' }))
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Annuler' }))
     expect(field(3)).toHaveValue('12ms (12)')
     expect(screen.getByTestId('vue-3d')).toHaveAttribute('data-selected', '18')
 

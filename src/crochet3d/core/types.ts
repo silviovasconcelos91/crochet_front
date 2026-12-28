@@ -33,6 +33,8 @@ export interface Item {
   from: number
   to: number
   nodes: Node[]
+  /** What a group holds. */
+  inner?: Item[]
 }
 
 /** One source line describing one round, or a range of identical rounds. */

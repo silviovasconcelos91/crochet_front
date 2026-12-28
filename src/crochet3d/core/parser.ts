@@ -53,8 +53,8 @@ class LineReader {
   pos = 0
   closed = false
   readonly warnings: string[] = []
-  /** Instructions of the round itself, outside any group. */
-  readonly written: Item[] = []
+  /** Instructions of the group read last; at the end, those of the round itself. */
+  written: Item[] | undefined
   private depth = 0
   /** The current group already holds a stitch. */
   private afterStitch = false
@@ -89,24 +89,27 @@ class LineReader {
   /** Reads items up to the closing character, or to the end of the line. */
   items(closing: string | null): Node[] {
     const out: Node[] = []
+    const written: Item[] = []
     for (;;) {
       this.eat(FILLER)
       if (this.pos >= this.text.length) {
         if (closing) throw new LineError(`Il manque « ${closing} ».`, 0, this.text.length)
+        this.written = written
         return out
       }
       if (closing && this.text[this.pos] === closing) {
         if (!out.length) throw new LineError('Groupe vide.', this.pos - 1, this.pos + 1)
         this.pos++
+        this.written = written
         return out
       }
       this.afterStitch = hasStitch(out)
       const from = this.pos
+      this.written = undefined
       const nodes = this.item()
-      if (this.depth === 0) {
-        const { length } = this.text.slice(from, this.pos).trimEnd()
-        this.written.push({ from, to: from + length, nodes })
-      }
+      const inner = this.written as Item[] | undefined
+      const { length } = this.text.slice(from, this.pos).trimEnd()
+      written.push({ from, to: from + length, nodes, ...(inner && { inner }) })
       out.push(...nodes)
     }
   }
@@ -311,7 +314,7 @@ export function parse(source: string): ParseResult {
       const reader = new LineReader(text.slice(0, bodyStart + end), raw)
       reader.pos = bodyStart
       round.nodes = reader.items(null)
-      round.items = reader.written
+      round.items = reader.written ?? []
       round.declared = declared
 
       if (closed) {

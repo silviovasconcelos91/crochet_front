@@ -1,6 +1,6 @@
 # Colorer depuis la 3D : conception
 
-Statut : à valider. Branche `couleurs-3d`, partie de `apercu-3d`.
+Statut : validée et réalisée. Branche `couleurs-3d`, partie de `apercu-3d`.
 
 ## Intention
 
@@ -42,7 +42,7 @@ Dans le formulaire, sur la vue 3D d'une étape :
       Couleur : (rose) (rouge) (écru) [Autre…]
 
 - **Tourner** est le mode de départ et se comporte comme maintenant.
-- **Sélectionner** : un doigt ou le clic gauche sélectionne ; deux doigts ou le clic droit tournent la pièce. La page ne défile pas quand le geste part de la 3D ; elle défile partout ailleurs.
+- **Sélectionner** (la vue s'agrandit et défile avec la page, pour ne pas cacher les rangs) : un doigt ou le clic gauche sélectionne ; deux doigts ou le clic droit tournent la pièce. La page ne défile pas quand le geste part de la 3D ; elle défile partout ailleurs.
 - **Maille** : toucher ajoute ou enlève. Une augmentation ou une diminution va d'un bloc.
 - **Zone** : glisser d'une maille à une autre ajoute le rectangle sur le tricot : tous les rangs entre les deux et, sur chaque rang, les mailles entre les deux angles, par le côté le plus court. Aperçu pendant le geste. Le dos n'est jamais pris au travers de la pièce.
 - **Rang** : toucher ajoute ou enlève le tour ; glisser ajoute tous les tours traversés.
@@ -55,7 +55,7 @@ Dans le formulaire, sur la vue 3D d'une étape :
 
 ## Réécriture du texte
 
-La sélection donne une couleur voulue pour chaque maille. Une fonction sans React ni three.js reçoit les rangs et ces couleurs, et rend les rangs modifiés ou un refus expliqué.
+La sélection donne une couleur voulue pour chaque maille. Une fonction (`src/crochet3d/recolor.ts`) sans React ni three.js reçoit les rangs et ces couleurs, et rend les rangs modifiés ou un refus expliqué.
 
 - Seuls les rangs dont une maille est sélectionnée changent, plus au besoin le début du rang dessiné suivant : une couleur continue d'un rang à l'autre, il faut donc y redire celle d'avant.
 - Dans un rang touché, ce qui n'est pas coupé reste écrit tel quel. Une répétition coupée est découpée en gardant les répétitions possibles :
@@ -64,6 +64,8 @@ La sélection donne une couleur voulue pour chaque maille. Une fonction sans Rea
       [1 ms, 1 aug] x2, [rouge] 1 ms, 1 aug, [rose] [1 ms, 1 aug] x3 (18)
 
 - Cercle magique, maille coulée de fermeture, mailles en l'air, « fermer », compte annoncé et notes sont conservés.
+- Avant une ligne « 4-7 » où la couleur change d'un rang à l'autre, la couleur est rendue à la fin du rang d'avant.
+- Une note prise au milieu d'une répétition à découper : refus, elle n'aurait plus de place.
 - Pas de couleur écrite pour rien : ni en double, ni quand elle est déjà en cours.
 - Une couleur connue s'écrit par son nom, une autre par son code.
 - **Contrôle obligatoire :** le nouveau texte est relu par le moteur. Il n'est gardé que si chaque rang a les mêmes mailles qu'avant et exactement les couleurs voulues. Sinon rien ne change et un message invite à colorer ce rang avec « / ».

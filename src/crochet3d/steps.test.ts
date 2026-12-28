@@ -57,6 +57,12 @@ describe('analyzeStep', () => {
     expect(messages(analyzeStep([row('1', '6ms'), row('2', '[rouge]'), row('3', '6aug')]))).toEqual([[], [], []])
   })
 
+  it('un rang sur plusieurs lignes, quels que soient les espaces', () => {
+    for (const value of ['6 ms dans un \ncercle magique', '6 ms dans un\n  cercle magique', '6 ms dans un cercle\r\nmagique', '6 mailles\n# x\nserrées']) {
+      expect(analyzeStep([row('1', value)]).rows[0]).toEqual({ total: 6, messages: [] })
+    }
+  })
+
   it('un # dans un rang ne le fait pas disparaître sans le dire', () => {
     expect(analyzeStep([row('1', '6ms'), row('note', '# rembourrer')]).rows[1].messages).toEqual([])
   })

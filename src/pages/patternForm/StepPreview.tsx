@@ -89,7 +89,15 @@ export function StepPreview({ rows, analysis, baseColor, usedColors, activeLine,
     // Avec les outils ouverts non plus : ils cacheraient les rangs.
     <div className={`top-14 z-20 -mx-3 flex flex-col gap-2 bg-white px-3 py-2 ${tool ? '' : 'pointer-fine:sticky'}`}>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={TOGGLE} aria-pressed={tool === null} onClick={() => setTool(null)}>
+        <button
+          type="button"
+          className={TOGGLE}
+          aria-pressed={tool === null}
+          onClick={() => {
+            setTool(null)
+            setQuestion(null)
+          }}
+        >
           Tourner
         </button>
         <button type="button" className={TOGGLE} aria-pressed={tool !== null} onClick={() => setTool(tool ?? 'stitch')}>
